@@ -628,6 +628,21 @@ button:focus-visible,
     box-shadow: 0 0 24px rgb(0 0 0 / 22%);
 }
 
+.terminal.terminal-detached {
+    height: auto !important;
+    min-height: 0;
+}
+
+.terminal-resize-handle[hidden] {
+    display: none;
+}
+
+.terminal.terminal-detached .terminal-body,
+.terminal.terminal-detached .terminal-input-row,
+.terminal.terminal-detached .terminal-footer {
+    display: none;
+}
+
 .terminal-header {
     display: flex;
     align-items: center;
@@ -658,6 +673,33 @@ button:focus-visible,
     color: #ffdce0;
     font-size: 10px;
     letter-spacing: 0;
+}
+
+.btn-export {
+    min-width: 0;
+    padding: 5px 9px;
+    border-color: rgb(72 234 255 / 45%);
+    background: linear-gradient(135deg, #173946, #152735);
+    color: #c8f8ff;
+    font-size: 10px;
+    letter-spacing: 0;
+}
+
+.btn-export:hover:not(:disabled) {
+    border-color: var(--blue);
+    background: linear-gradient(135deg, #20566a, #19394b);
+}
+
+.btn-export:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}
+
+.cpu-report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
 }
 
 .btn-cancel:hover:not(:disabled) {
