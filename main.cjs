@@ -22,6 +22,8 @@ const allowedScripts = new Set([
   'Aplicar scripts/6-Desativar-Arquivos-offline-e-backup.bat',
   'lixeira limpar/ExecLimparLixeira.bat',
   'limpeza arquivos temporarios/LimparTemporarios.bat',
+  'Especificacoes CPU/Especificacoes CPU.bat',
+  'Especificacoes CPU/Resumo Especificacoes CPU.bat',
   'reparar sistema/RepararWindows.bat',
   'config de rede/ipReset.bat',
   'config de rede/Configurar-IP.bat',
@@ -37,6 +39,8 @@ const nonCancellableScripts = new Set([
 ]);
 
 let activeProcess = null;
+let mainWindow = null;
+let consoleWindow = null;
 
 function getScriptsRoot() {
   return app.isPackaged ? process.resourcesPath : app.getAppPath();
@@ -56,6 +60,8 @@ function createWindow() {
       sandbox: true
     }
   });
+  mainWindow = window;
+  window.on('closed', () => { if (mainWindow === window) mainWindow = null; });
 
   const allowedExternalUrls = new Set([
     'https://github.com/michelmanzatotebar',
@@ -83,8 +89,81 @@ function sendOutput(sender, stream, decoder, chunk, final = false) {
     .replace(/\0/g, '')
     .replace(/\r(?!\n)/g, '\n')
     .replace(/\x08/g, '');
-  if (text) sender.send('bat:output', { stream, text });
+  if (!text) return;
+  const output = { stream, text };
+  sender.send('bat:output', output);
+  if (activeProcess && activeProcess.sender === sender) activeProcess.outputHistory.push(output);
+  if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.webContents.send('bat:output', output);
 }
+
+function sendConsoleState() {
+  const state = activeProcess
+    ? { running: true, name: activeProcess.name, nonCancellable: activeProcess.nonCancellable }
+    : { running: false };
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('console:detached-state', Boolean(consoleWindow));
+  if (consoleWindow && !consoleWindow.isDestroyed()) consoleWindow.webContents.send('console:state', state);
+}
+
+function openConsoleWindow() {
+  if (consoleWindow && !consoleWindow.isDestroyed()) {
+    consoleWindow.show();
+    consoleWindow.focus();
+    return;
+  }
+  consoleWindow = new BrowserWindow({
+    width: 900,
+    height: 640,
+    minWidth: 560,
+    minHeight: 360,
+    title: 'Console - Windows Toolkit',
+    backgroundColor: '#080a12',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  const detachedWindow = consoleWindow;
+  detachedWindow.loadFile(path.join(__dirname, 'src', 'console.html'));
+  detachedWindow.on('closed', () => {
+    if (consoleWindow !== detachedWindow) return;
+    consoleWindow = null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('console:detached-state', false);
+      mainWindow.webContents.send('console:state', activeProcess
+        ? { running: true, name: activeProcess.name, nonCancellable: activeProcess.nonCancellable }
+        : { running: false });
+    }
+  });
+  detachedWindow.webContents.once('did-finish-load', () => {
+    if (activeProcess) activeProcess.outputHistory.forEach((output) => detachedWindow.webContents.send('bat:output', output));
+    detachedWindow.webContents.send('console:state', activeProcess
+      ? { running: true, name: activeProcess.name, nonCancellable: activeProcess.nonCancellable }
+      : { running: false });
+  });
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('console:detached-state', true);
+}
+
+ipcMain.handle('console:open', (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('Apenas a janela principal pode destacar o console.');
+  openConsoleWindow();
+  return { detached: true };
+});
+
+ipcMain.on('console:window-action', (event, action) => {
+  if (!consoleWindow || event.sender !== consoleWindow.webContents) return;
+  if (action === 'attach') return consoleWindow.close();
+  if (action === 'minimize') return consoleWindow.minimize();
+  if (action === 'maximize') return consoleWindow.isMaximized() ? consoleWindow.unmaximize() : consoleWindow.maximize();
+  if (action === 'restore') {
+    consoleWindow.setFullScreen(false);
+    consoleWindow.unmaximize();
+    consoleWindow.setSize(900, 640);
+    consoleWindow.center();
+  }
+  if (action === 'fullscreen') return consoleWindow.setFullScreen(!consoleWindow.isFullScreen());
+});
 
 function terminateProcessTree(child) {
   if (!child || !child.pid) return Promise.resolve();
@@ -122,8 +201,28 @@ ipcMain.handle('folder:open-wallpaper', async () => {
   return { opened: true };
 });
 
+ipcMain.handle('report:save', async (event, content) => {
+  if (typeof content !== 'string' || content.length === 0 || content.length > 10_000_000) {
+    throw new Error('Não há conteúdo válido para exportar.');
+  }
+  const reportDirectory = path.join(app.getPath('documents'), 'Sobre meu CPU');
+  await fs.promises.mkdir(reportDirectory, { recursive: true });
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const filePath = path.join(reportDirectory, `Especificacoes-do-computador-${timestamp}.txt`);
+  await fs.promises.writeFile(filePath, `\uFEFF${content}`, 'utf8');
+  return { saved: true, filePath };
+});
+
+ipcMain.handle('report:open-folder', async () => {
+  const reportDirectory = path.join(app.getPath('documents'), 'Sobre meu CPU');
+  await fs.promises.mkdir(reportDirectory, { recursive: true });
+  const error = await shell.openPath(reportDirectory);
+  if (error) throw new Error(error);
+  return { opened: true };
+});
+
 ipcMain.handle('bat:run', async (event, relativePath) => {
-  if (activeProcess) throw new Error('Aguarde o script atual terminar antes de iniciar outro.');
+  if (activeProcess) throw new Error(`Aguarde a rotina "${activeProcess.name}" terminar antes de iniciar outra.`);
   if (typeof relativePath !== 'string' || !allowedScripts.has(relativePath)) {
     throw new Error('Script não autorizado.');
   }
@@ -139,6 +238,12 @@ ipcMain.handle('bat:run', async (event, relativePath) => {
   const command = `chcp 65001>nul & call "${batPath}"`;
   const child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', command], {
     cwd: path.dirname(batPath),
+    // No Portable, o processo do Electron é extraído em uma pasta temporária.
+    // A limpeza usa este caminho para preservar a pasta da instância atual.
+    env: {
+      ...process.env,
+      WINDOWS_TOOLKIT_RUNTIME_DIR: app.isPackaged ? path.dirname(process.resourcesPath) : ''
+    },
     windowsHide: true,
     windowsVerbatimArguments: true,
     stdio: ['pipe', 'pipe', 'pipe']
@@ -149,9 +254,12 @@ ipcMain.handle('bat:run', async (event, relativePath) => {
     child,
     sender: event.sender,
     cancelled: false,
-    nonCancellable: nonCancellableScripts.has(relativePath)
+    nonCancellable: nonCancellableScripts.has(relativePath),
+    name: path.basename(relativePath),
+    outputHistory: []
   };
   activeProcess = processState;
+  sendConsoleState();
 
   child.stdout.on('data', (chunk) => sendOutput(event.sender, 'stdout', stdoutDecoder, chunk));
   child.stderr.on('data', (chunk) => sendOutput(event.sender, 'stderr', stderrDecoder, chunk));
@@ -168,13 +276,14 @@ ipcMain.handle('bat:run', async (event, relativePath) => {
       if (activeProcess === processState) activeProcess = null;
       const result = { code, cancelled: processState.cancelled };
       event.sender.send('bat:finished', result);
+      sendConsoleState();
       resolve(result);
     });
   });
 });
 
 ipcMain.handle('bat:cancel', async (event) => {
-  if (!activeProcess || activeProcess.sender !== event.sender) return { requested: false };
+  if (!activeProcess || (activeProcess.sender !== event.sender && (!consoleWindow || consoleWindow.webContents !== event.sender))) return { requested: false };
   if (activeProcess.nonCancellable) throw new Error('Esta rotina de reparacao nao pode ser cancelada pelo aplicativo.');
   if (activeProcess.cancelled) return { requested: true };
 
@@ -184,7 +293,7 @@ ipcMain.handle('bat:cancel', async (event) => {
 });
 
 ipcMain.on('bat:input', (event, input) => {
-  if (!activeProcess || activeProcess.sender !== event.sender || typeof input !== 'string') return;
+  if (!activeProcess || (activeProcess.sender !== event.sender && (!consoleWindow || consoleWindow.webContents !== event.sender)) || typeof input !== 'string') return;
   activeProcess.child.stdin.write(`${input}\r\n`);
 });
 

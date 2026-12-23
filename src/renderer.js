@@ -10,9 +10,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const consoleInput = document.getElementById("console-input");
     const consoleSend = document.getElementById("console-send");
     const cancelExecutionButton = document.getElementById("cancel-execution");
+    const detachConsoleButton = document.getElementById("detach-console");
+    const exportReportButton = document.getElementById("export-report");
+    const openReportFolderButton = document.getElementById("open-report-folder");
     const repairOverlay = document.getElementById("repair-running-overlay");
     const repairOverlayDismiss = document.getElementById("repair-dialog-dismiss");
     const runner = window.batRunner;
+    const terminalResizeHandle = document.getElementById("terminal-resize-handle");
     const terminal = document.querySelector(".terminal");
     const resizeHandle = document.getElementById("terminal-resize-handle");
     const content = document.querySelector(".content");
@@ -82,6 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
         aplicar: { title: "Aplicar scripts", description: "Aplicar políticas e configurações do Windows." },
         wallpaper: { title: "Definir papel de parede", description: "Escolher uma imagem, criar e aplicar o tema do Windows." },
         limpeza: { title: "Limpeza", description: "Executar rotinas de limpeza." },
+        ficha: { title: "Sobre meu CPU", description: "Consultar informações detalhadas do computador, dos componentes e do Windows." },
         reparar: { title: "Reparar sistema", description: "Diagnosticar e reparar o Windows." },
         rede: { title: "Configuração de rede", description: "Redefinir a rede ou configurar IP e DNS por adaptador." },
         reverter: { title: "Reverter scripts", description: "Restaurar configurações anteriormente aplicadas." }
@@ -101,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "lixeira limpar/ExecLimparLixeira.bat",
             "limpeza arquivos temporarios/LimparTemporarios.bat"
         ],
+        ficha: ["Especificacoes CPU/Resumo Especificacoes CPU.bat", "Especificacoes CPU/Especificacoes CPU.bat"],
         reparar: ["reparar sistema/RepararWindows.bat"],
         rede: ["config de rede/ipReset.bat", "config de rede/Configurar-IP.bat"],
         reverter: [
@@ -152,16 +158,41 @@ document.addEventListener("DOMContentLoaded", () => {
             line.textContent = output.text;
             consoleOutput.append(line);
             consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            if (running && /(?:digite|informe|selecione|escolha|pressione|(?:sua|uma) resposta|continuar\?)/i.test(output.text)) {
+                consoleInput.disabled = false;
+                consoleSend.disabled = false;
+                consoleInput.placeholder = "Digite a resposta solicitada pelo script...";
+            }
         });
     }
+
+    if (runner && typeof runner.onConsoleDetachedState === "function") {
+        runner.onConsoleDetachedState((detached) => {
+            terminal.classList.toggle("terminal-detached", detached);
+            terminalResizeHandle.hidden = detached;
+            detachConsoleButton.textContent = detached ? "Console em outra janela" : "Desvincular";
+            detachConsoleButton.setAttribute("aria-label", detached ? "Trazer o console para esta janela" : "Desvincular console em uma janela separada");
+        });
+    }
+
+    detachConsoleButton.addEventListener("click", async () => {
+        if (!runner || typeof runner.detachConsole !== "function") return;
+        try { await runner.detachConsole(); }
+        catch (error) { writeConsole(`Falha ao abrir o console separado: ${error instanceof Error ? error.message : String(error)}`, "console-muted"); }
+    });
 
     function getRunner() {
         return runner && typeof runner.execute === "function" ? runner.execute.bind(runner) : null;
     }
 
     let running = false;
+    let activeScriptName = "";
     async function runScript(button, relativePath) {
-        if (running) return;
+        if (running) {
+            writeConsole(`Aguarde: ${activeScriptName} está em execução. Conclua essa rotina antes de iniciar outra.`, "console-muted");
+            consoleStatus.textContent = "ROTINA EM ANDAMENTO";
+            return;
+        }
         const run = getRunner();
         const scriptName = relativePath.split("/").pop();
 
@@ -173,16 +204,20 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         running = true;
+        activeScriptName = scriptName;
         const isRepairScript = relativePath === "reparar sistema/RepararWindows.bat";
+        const isCpuReport = relativePath.startsWith("Especificacoes CPU/");
         consoleOutput.replaceChildren();
+        exportReportButton.disabled = true;
         consoleInput.value = "";
         button.disabled = true;
         button.textContent = "Executando…";
         cancelExecutionButton.hidden = isRepairScript;
         cancelExecutionButton.disabled = false;
         cancelExecutionButton.textContent = "Cancelar execução";
-        consoleInput.disabled = false;
-        consoleSend.disabled = false;
+        consoleInput.disabled = true;
+        consoleSend.disabled = true;
+        consoleInput.placeholder = "Aguardando solicitação de resposta do script...";
         consoleStatus.textContent = "EXECUTANDO";
         terminalState.lastChild.textContent = ` Executando ${scriptName}`;
         writeConsole(`Iniciando ${scriptName}`);
@@ -212,13 +247,16 @@ document.addEventListener("DOMContentLoaded", () => {
             terminalState.lastChild.textContent = " Falha na execução";
         } finally {
             running = false;
+            activeScriptName = "";
             consoleInput.disabled = true;
             consoleSend.disabled = true;
+            consoleInput.placeholder = "Digite aqui para responder ao script...";
             cancelExecutionButton.hidden = true;
             cancelExecutionButton.disabled = false;
             cancelExecutionButton.textContent = "Cancelar execução";
             button.disabled = false;
             button.textContent = "Executar";
+            if (isCpuReport) exportReportButton.disabled = consoleOutput.innerText.trim().length === 0;
             if (isRepairScript) repairOverlay.hidden = true;
         }
     }
@@ -253,6 +291,26 @@ document.addEventListener("DOMContentLoaded", () => {
             writeConsole(`Falha ao cancelar: ${error instanceof Error ? error.message : String(error)}`, "console-muted");
             cancelExecutionButton.disabled = false;
             cancelExecutionButton.textContent = "Tentar cancelar novamente";
+        }
+    });
+
+    exportReportButton.addEventListener("click", async () => {
+        if (exportReportButton.disabled || !runner || typeof runner.saveReport !== "function") return;
+        try {
+            const result = await runner.saveReport(consoleOutput.innerText.trim());
+            if (result.saved) writeConsole(`Arquivo TXT salvo em: ${result.filePath}`);
+        } catch (error) {
+            writeConsole(`Falha ao exportar TXT: ${error instanceof Error ? error.message : String(error)}`, "console-muted");
+        }
+    });
+
+    openReportFolderButton.addEventListener("click", async () => {
+        if (!runner || typeof runner.openReportFolder !== "function") return;
+        try {
+            await runner.openReportFolder();
+            writeConsole("Pasta Sobre meu CPU aberta.");
+        } catch (error) {
+            writeConsole(`Falha ao abrir a pasta: ${error instanceof Error ? error.message : String(error)}`, "console-muted");
         }
     });
 

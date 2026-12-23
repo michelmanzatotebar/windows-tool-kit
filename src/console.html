@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';">
+    <title>Console - Windows Toolkit</title>
+    <link rel="stylesheet" href="./console.css">
+    <script src="./console-renderer.js" defer></script>
+</head>
+<body>
+    <main class="console-window">
+        <header class="console-header">
+            <div class="console-heading">
+                <span class="console-mark">&gt;_</span>
+                <div><h1>Console</h1><p id="console-process">Aguardando execução</p></div>
+            </div>
+            <div class="console-controls">
+                <button type="button" data-window-action="attach">Vincular de volta</button>
+                <button type="button" data-window-action="minimize">Minimizar</button>
+                <button type="button" data-window-action="maximize">Maximizar</button>
+                <button type="button" data-window-action="restore">Tamanho original</button>
+                <button type="button" data-window-action="fullscreen">Tela cheia</button>
+            </div>
+        </header>
+        <section id="console-output" class="console-output" aria-live="polite">
+            <p class="muted">O console separado está pronto.</p>
+        </section>
+        <form id="console-input-form" class="console-input-row">
+            <label class="sr-only" for="console-input">Resposta para o script</label>
+            <input id="console-input" type="text" placeholder="Aguardando solicitação de resposta..." autocomplete="off" disabled>
+            <button type="submit" disabled>Enviar</button>
+            <button id="console-cancel" type="button" class="cancel" hidden>Cancelar execução</button>
+        </form>
+        <footer><span>WINDOWS TOOLKIT</span><span id="console-status">PRONTO</span></footer>
+    </main>
+</body>
+</html>

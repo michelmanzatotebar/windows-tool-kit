@@ -68,6 +68,11 @@
                 Limpeza
             </a>
 
+            <a href="#ficha" class="nav-item" data-target="ficha">
+                <span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-tools"></use></svg></span>
+                Sobre meu CPU
+            </a>
+
             <a href="#reparar" class="nav-item" data-target="reparar">
                 <span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-tools"></use></svg></span>
                 Reparar sistema
@@ -118,6 +123,7 @@
                 <div class="home-shortcuts">
                     <button type="button" data-open-page="aplicar">Aplicar scripts de bloqueio</button>
                     <button type="button" data-open-page="limpeza">Limpeza</button>
+                    <button type="button" data-open-page="ficha">Sobre meu CPU</button>
                     <button type="button" data-open-page="rede">Configuração de rede</button>
                     <button type="button" data-open-page="reparar">Reparar sistema</button>
                 </div>
@@ -234,6 +240,28 @@
                         <button>Executar</button>
                     </article>
                 </div>
+            </section>
+
+            <!-- FICHA TECNICA -->
+            <section class="tool-section tool-page" data-page="ficha" hidden>
+                <h2>Sobre meu CPU</h2>
+                <div class="tool-list">
+                    <article class="tool-card">
+                        <div class="tool-symbol"><svg class="ui-icon" aria-hidden="true"><use href="#icon-tools"></use></svg></div>
+                        <div class="tool-info"><h3>Especificações principais</h3><p>Ver processador, placa-mãe, memória RAM, vídeo e armazenamento.</p></div>
+                        <button>Executar</button>
+                    </article>
+                    <article class="tool-card">
+                        <div class="tool-symbol"><svg class="ui-icon" aria-hidden="true"><use href="#icon-tools"></use></svg></div>
+                        <div class="tool-info"><h3>Informações completas</h3><p>Consultar detalhes de hardware, dispositivos, serviços e do Windows.</p></div>
+                        <button>Executar</button>
+                    </article>
+                </div>
+                <div class="cpu-report-actions">
+                    <button id="export-report" class="btn-export" type="button" disabled>Exportar especificações para TXT</button>
+                    <button id="open-report-folder" class="btn-export" type="button">Abrir pasta</button>
+                </div>
+
             </section>
 
             <!-- REPARAÇÃO -->
@@ -361,6 +389,7 @@
                 <div class="terminal-title">
                     <span class="terminal-icon">&gt;_</span>
                     <span>Console</span>
+                    <button id="detach-console" class="btn-export" type="button">Desvincular</button>
                     <button id="cancel-execution" class="btn-cancel" type="button" hidden>Cancelar execução</button>
                 </div>
 
