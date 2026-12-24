@@ -42,7 +42,12 @@ for ($index = 0; $index -lt $images.Count; $index++) {
 Write-Host '  0 - Cancelar'
 Write-Host ''
 
-$selection = Read-Host 'Digite o numero da imagem'
+Write-Host 'Digite o numero da imagem:'
+$selection = [Console]::In.ReadLine()
+if ($null -eq $selection) {
+    Write-Host 'Nenhuma resposta recebida. Nenhuma alteracao foi feita.' -ForegroundColor Yellow
+    exit 1
+}
 if ($selection -notmatch '^\d+$' -or [int]$selection -eq 0 -or [int]$selection -gt $images.Count) {
     Write-Host 'Selecao invalida ou cancelada. Nenhuma alteracao foi feita.' -ForegroundColor Yellow
     exit 1
@@ -67,7 +72,12 @@ for ($index = 0; $index -lt $colors.Count; $index++) {
 Write-Host '  0 - Cancelar'
 Write-Host ''
 
-$colorSelection = Read-Host 'Digite o numero da cor'
+Write-Host 'Digite o numero da cor:'
+$colorSelection = [Console]::In.ReadLine()
+if ($null -eq $colorSelection) {
+    Write-Host 'Nenhuma resposta recebida. Nenhuma alteracao foi feita.' -ForegroundColor Yellow
+    exit 1
+}
 if ($colorSelection -notmatch '^\d+$' -or [int]$colorSelection -eq 0 -or [int]$colorSelection -gt $colors.Count) {
     Write-Host 'Selecao invalida ou cancelada. Nenhuma alteracao foi feita.' -ForegroundColor Yellow
     exit 1

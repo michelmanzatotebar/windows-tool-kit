@@ -19,12 +19,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     runner.onOutput((item) => {
         append(item.text, item.stream === "stderr" ? "stderr" : "");
-        if (running && /(?:digite|informe|selecione|escolha|pressione|(?:sua|uma) resposta|continuar\?)/i.test(item.text)) {
-            input.disabled = false;
-            sendButton.disabled = false;
-            input.placeholder = "Digite a resposta solicitada pelo script...";
-            input.focus();
-        }
     });
 
     runner.onConsoleState((state) => {
@@ -32,8 +26,8 @@ document.addEventListener("DOMContentLoaded", () => {
         processLabel.textContent = running ? `Executando ${state.name}` : "Aguardando execução";
         status.textContent = running ? "EXECUTANDO" : "PRONTO";
         cancelButton.hidden = !running || state.nonCancellable;
-        input.disabled = true;
-        sendButton.disabled = true;
+        input.disabled = !running;
+        sendButton.disabled = !running;
         if (!running) input.placeholder = "Aguardando solicitação de resposta...";
     });
 
@@ -43,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
         append(`> ${input.value}`);
         runner.sendInput(input.value);
         input.value = "";
-        input.focus();
+        input.placeholder = "Aguardando a próxima solicitação do script...";
     });
 
     cancelButton.addEventListener("click", async () => {

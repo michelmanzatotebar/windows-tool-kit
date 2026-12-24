@@ -1,11 +1,17 @@
 ﻿$ErrorActionPreference = 'Stop'
 
+function Read-ConsoleLine {
+    $line = [Console]::In.ReadLine()
+    if ($null -eq $line) { return '' }
+    return $line
+}
+
 function Read-IPv4Address {
     param([string]$Prompt, [switch]$Optional)
 
     while ($true) {
         Write-Host $Prompt
-        $value = (Read-Host).Trim()
+        $value = (Read-ConsoleLine).Trim()
         if ($Optional -and [string]::IsNullOrWhiteSpace($value)) { return $null }
 
         $parsed = $null
@@ -46,7 +52,7 @@ function Get-SelectedAdapter {
 
     while ($true) {
         Write-Host 'Digite o número do adaptador ou 0 para voltar ao menu.'
-        $choice = (Read-Host).Trim()
+        $choice = (Read-ConsoleLine).Trim()
         if ($choice -eq '0') { return $null }
         $number = 0
         if ([int]::TryParse($choice, [ref]$number) -and $number -ge 1 -and $number -le $adapters.Count) {
@@ -87,7 +93,7 @@ while ($true) {
     Write-Host '4. DHCP para IP e DNS'
     Write-Host '0. Sair'
     Write-Host 'Escolha uma opção:'
-    $option = (Read-Host).Trim()
+    $option = (Read-ConsoleLine).Trim()
     if ($option -eq '0') { break }
     if ($option -notin @('1', '2', '3', '4')) {
         Write-Host 'Opção inválida.' -ForegroundColor Yellow
@@ -103,7 +109,7 @@ while ($true) {
         $ip = Read-IPv4Address 'Digite o endereço IPv4 fixo:'
         while ($true) {
             Write-Host 'Digite a máscara de sub-rede (ex.: 255.255.255.0):'
-            $mask = (Read-Host).Trim()
+            $mask = (Read-ConsoleLine).Trim()
             try { $prefix = Convert-MaskToPrefixLength $mask; break }
             catch { Write-Host $_.Exception.Message -ForegroundColor Yellow }
         }
@@ -120,7 +126,7 @@ while ($true) {
         Write-Host ("Gateway: {0}" -f $gateway)
         Write-Host ("DNS: {0}" -f ($dnsServers -join ', '))
         Write-Host 'Aplicar estas configurações? Digite S para confirmar ou N para cancelar:'
-        $confirm = (Read-Host).Trim()
+        $confirm = (Read-ConsoleLine).Trim()
         if ($confirm -notmatch '^(s|sim)$') {
             Write-Host 'Operação cancelada; nenhuma alteração foi aplicada.' -ForegroundColor Yellow
             continue
@@ -142,7 +148,7 @@ while ($true) {
     $description = @{ 'IP' = 'DHCP para o IP'; 'DNS' = 'DHCP para o DNS'; 'Ambos' = 'DHCP para IP e DNS' }[$mode]
     Write-Host ("Ação: {0}" -f $description)
     Write-Host 'Confirma a alteração neste adaptador? Digite S para confirmar ou N para cancelar:'
-    $confirm = (Read-Host).Trim()
+    $confirm = (Read-ConsoleLine).Trim()
     if ($confirm -notmatch '^(s|sim)$') {
         Write-Host 'Operação cancelada; nenhuma alteração foi aplicada.' -ForegroundColor Yellow
         continue

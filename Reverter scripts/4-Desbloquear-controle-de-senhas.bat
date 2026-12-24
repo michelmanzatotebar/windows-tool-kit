@@ -42,9 +42,8 @@ net user "%USUARIO%"
 echo.
 echo ==========================================
 
-choice /c SN /m "Remover bloqueios desta conta"
-
-if errorlevel 2 (
+set /p CONFIRMACAO=Digite S para remover ou N para cancelar:
+if /i not "%CONFIRMACAO%"=="S" (
     echo.
     echo Operacao cancelada.
     exit /b
