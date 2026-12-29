@@ -117,7 +117,9 @@ if ($total -eq 0) {
 }
 
 Write-Host "Deseja limpar ou cancelar? (L = limpar / C = cancelar)" -ForegroundColor Yellow
-$resp = Read-Host "Digite L ou C"
+Write-Host 'Digite L ou C:'
+$resp = [Console]::In.ReadLine()
+if ($null -eq $resp) { $resp = '' }
 
 if ($resp -notin @('L','l')) {
     Write-Host "Cancelado. Nada foi apagado."

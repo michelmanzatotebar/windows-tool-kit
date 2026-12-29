@@ -45,9 +45,8 @@ echo.
 echo SE A CONTA ESTIVER COM CONTA MICROSOFT VINCULADA EM VEZ DE USER LOCAL NAO EXECUTAR O SCRIPT.
 echo ==========================================
 
-choice /c SN /m "Aplicar bloqueio nesta conta"
-
-if errorlevel 2 (
+set /p CONFIRMACAO=Digite S para aplicar ou N para cancelar:
+if /i not "%CONFIRMACAO%"=="S" (
     echo.
     echo Operacao cancelada.
     exit /b

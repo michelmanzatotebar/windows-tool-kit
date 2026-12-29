@@ -158,11 +158,6 @@ document.addEventListener("DOMContentLoaded", () => {
             line.textContent = output.text;
             consoleOutput.append(line);
             consoleOutput.scrollTop = consoleOutput.scrollHeight;
-            if (running && /(?:digite|informe|selecione|escolha|pressione|(?:sua|uma) resposta|continuar\?)/i.test(output.text)) {
-                consoleInput.disabled = false;
-                consoleSend.disabled = false;
-                consoleInput.placeholder = "Digite a resposta solicitada pelo script...";
-            }
         });
     }
 
@@ -215,8 +210,8 @@ document.addEventListener("DOMContentLoaded", () => {
         cancelExecutionButton.hidden = isRepairScript;
         cancelExecutionButton.disabled = false;
         cancelExecutionButton.textContent = "Cancelar execução";
-        consoleInput.disabled = true;
-        consoleSend.disabled = true;
+        consoleInput.disabled = false;
+        consoleSend.disabled = false;
         consoleInput.placeholder = "Aguardando solicitação de resposta do script...";
         consoleStatus.textContent = "EXECUTANDO";
         terminalState.lastChild.textContent = ` Executando ${scriptName}`;
@@ -248,8 +243,8 @@ document.addEventListener("DOMContentLoaded", () => {
         } finally {
             running = false;
             activeScriptName = "";
-            consoleInput.disabled = true;
-            consoleSend.disabled = true;
+            consoleInput.disabled = !running;
+            consoleSend.disabled = !running;
             consoleInput.placeholder = "Digite aqui para responder ao script...";
             cancelExecutionButton.hidden = true;
             cancelExecutionButton.disabled = false;
@@ -282,8 +277,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!running || !runner || typeof runner.cancel !== "function") return;
         cancelExecutionButton.disabled = true;
         cancelExecutionButton.textContent = "Cancelando…";
-        consoleInput.disabled = true;
-        consoleSend.disabled = true;
         writeConsole("Solicitando cancelamento da execução...", "console-muted");
         try {
             await runner.cancel();
@@ -316,12 +309,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     inputForm.addEventListener("submit", (event) => {
         event.preventDefault();
-        if (!running || !runner || typeof runner.sendInput !== "function") return;
+        if (!running || consoleInput.disabled || !runner || typeof runner.sendInput !== "function") return;
         const input = consoleInput.value;
         writeConsole(input);
         runner.sendInput(input);
         consoleInput.value = "";
-        consoleInput.focus();
+        consoleInput.placeholder = "Aguardando a próxima solicitação do script...";
     });
 
     const openWallpaperFolderButton = document.getElementById("open-wallpaper-folder");

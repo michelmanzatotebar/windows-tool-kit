@@ -92,8 +92,8 @@ echo.
 echo SE A CONTA ESTIVER COM CONTA MICROSOFT VINCULADA NAO EXECUTAR.
 echo ==========================================
 
-choice /c SN /m "Aplicar bloqueio nesta conta"
-if errorlevel 2 (
+set /p CONFIRMACAO=Digite S para aplicar ou N para cancelar:
+if /i not "%CONFIRMACAO%"=="S" (
     echo Operacao cancelada.
     exit /b
 )

@@ -138,7 +138,8 @@ $menuLines.Add('  0 - Cancelar')
 Write-Host ($menuLines -join [Environment]::NewLine)
 Write-Host ''
 
-$selection = Read-Host 'Digite uma opcao'
+$selection = [Console]::In.ReadLine()
+if ($null -eq $selection) { $selection = '' }
 if ($selection -eq '0') {
     Write-Host 'Limpeza cancelada.' -ForegroundColor Yellow
     exit 0

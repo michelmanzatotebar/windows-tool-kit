@@ -3,6 +3,17 @@
   "version": "1.0.0",
   "private": true,
   "description": "Interface local para executar as ferramentas BAT do Windows Toolkit.",
+  "homepage": "https://github.com/michelmanzatotebar/windows-tool-kit#readme",
+  "bugs": {
+    "url": "https://github.com/michelmanzatotebar/windows-tool-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/michelmanzatotebar/windows-tool-kit.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
   "main": "main.cjs",
   "scripts": {
     "start": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\start-admin.ps1",
@@ -23,14 +34,62 @@
       "src/**/*"
     ],
     "extraResources": [
-      { "from": "Aplicar scripts", "to": "Aplicar scripts", "filter": ["**/*"] },
-      { "from": "Papel de parede", "to": "Papel de parede", "filter": ["**/*"] },
-      { "from": "limpeza arquivos temporarios", "to": "limpeza arquivos temporarios", "filter": ["**/*"] },
-      { "from": "Especificacoes CPU", "to": "Especificacoes CPU", "filter": ["**/*"] },
-      { "from": "config de rede", "to": "config de rede", "filter": ["**/*"] },
-      { "from": "lixeira limpar", "to": "lixeira limpar", "filter": ["**/*"] },
-      { "from": "reparar sistema", "to": "reparar sistema", "filter": ["**/*"] },
-      { "from": "Reverter scripts", "to": "Reverter scripts", "filter": ["**/*"] }
+      {
+        "from": "Aplicar scripts",
+        "to": "Aplicar scripts",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "Papel de parede",
+        "to": "Papel de parede",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "limpeza arquivos temporarios",
+        "to": "limpeza arquivos temporarios",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "Especificacoes CPU",
+        "to": "Especificacoes CPU",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "config de rede",
+        "to": "config de rede",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "lixeira limpar",
+        "to": "lixeira limpar",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "reparar sistema",
+        "to": "reparar sistema",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "Reverter scripts",
+        "to": "Reverter scripts",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "directories": {
       "output": "artifacts"
@@ -39,11 +98,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "requestedExecutionLevel": "requireAdministrator"
